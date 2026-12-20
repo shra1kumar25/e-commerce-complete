@@ -1,10 +1,15 @@
-name: E-commerce Backend CI
+
+name: E-commerce Backend CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   test:
@@ -24,11 +29,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run tests
+      - name: Run automated tests
         run: python -m pytest -v
 
-      - name: Build Product Service image
-        run: docker build -f product_service/Dockerfile -t ecommerce-product .
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
 
-      - name: Build Order Service image
-        run: docker build -f order_service/Dockerfile -t ecommerce-order .
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and publish Product Service
+        run: |
+          docker build -f product_service/Dockerfile \
+            -t ghcr.io/${{ github.repository_owner }}/ecommerce-product:latest .
+          docker push ghcr.io/${{ github.repository_owner }}/ecommerce-product:latest
+
+      - name: Build and publish Order Service
+        run: |
+          docker build -f order_service/Dockerfile \
+            -t ghcr.io/${{ github.repository_owner }}/ecommerce-order:latest .
+          docker push ghcr.io/${{ github.repository_owner }}/ecommerce-order:latest
+
