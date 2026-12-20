@@ -1,0 +1,40 @@
+services:
+  mongodb:
+    image: mongo:8
+    container_name: ecommerce-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+  product_service:
+    build:
+      context: .
+      dockerfile: product_service/Dockerfile
+    container_name: ecommerce-product-service
+    ports:
+      - "8005:8005"
+    environment:
+      MONGO_URL: mongodb://mongodb:27017
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  order_service:
+    build:
+      context: .
+      dockerfile: order_service/Dockerfile
+    container_name: ecommerce-order-service
+    ports:
+      - "8002:8002"
+    environment:
+      MONGO_URL: mongodb://mongodb:27017
+      PRODUCT_SERVICE_URL: http://product_service:8005
+    depends_on:
+      - mongodb
+      - product_service
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:

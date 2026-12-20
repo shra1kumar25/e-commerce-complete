@@ -1,8 +1,12 @@
 import httpx
 from fastapi import HTTPException
 
-PRODUCT_SERVICE_URL = "http://127.0.0.1:8005"
+import os
 
+PRODUCT_SERVICE_URL = os.getenv(
+    "PRODUCT_SERVICE_URL",
+    "http://127.0.0.1:8005"
+)
 
 def get_product(product_id: str):
     try:
