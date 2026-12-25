@@ -42,9 +42,7 @@ def get_product(product_id: str):
     if not ObjectId.is_valid(product_id):
         raise HTTPException(status_code=400, detail="Invalid product ID")
 
-    product = products_collection.find_one(
-        {"_id": ObjectId(product_id)}
-    )
+    product = products_collection.find_one({"_id": ObjectId(product_id)})
 
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -80,9 +78,7 @@ def delete_product(product_id: str):
     if not ObjectId.is_valid(product_id):
         raise HTTPException(status_code=400, detail="Invalid product ID")
 
-    result = products_collection.delete_one(
-        {"_id": ObjectId(product_id)}
-    )
+    result = products_collection.delete_one({"_id": ObjectId(product_id)})
 
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")

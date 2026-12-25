@@ -83,9 +83,7 @@ def get_order(order_id: str):
             detail="Invalid order ID",
         )
 
-    order = orders_collection.find_one(
-        {"_id": ObjectId(order_id)}
-    )
+    order = orders_collection.find_one({"_id": ObjectId(order_id)})
 
     if not order:
         raise HTTPException(
@@ -107,9 +105,7 @@ def cancel_order(order_id: str):
             detail="Invalid order ID",
         )
 
-    order = orders_collection.find_one(
-        {"_id": ObjectId(order_id)}
-    )
+    order = orders_collection.find_one({"_id": ObjectId(order_id)})
 
     if not order:
         raise HTTPException(
