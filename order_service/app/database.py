@@ -6,7 +6,7 @@ MONGO_URL = os.getenv(
     "mongodb://localhost:27017"
 )
 
-client = MongoClient(MONGO_URL)
+client: MongoClient = MongoClient(MONGO_URL)
 
 db = client["ecommerce_orders"]
 
