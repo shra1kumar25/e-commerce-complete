@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from pymongo.errors import PyMongoError
 
 import pytest
 from bson import ObjectId
@@ -37,9 +38,7 @@ def test_product_service_health(api_client):
 def test_create_product(api_client):
     client, collection = api_client
     product_id = ObjectId()
-    collection.insert_one.return_value = SimpleNamespace(
-        inserted_id=product_id
-    )
+    collection.insert_one.return_value = SimpleNamespace(inserted_id=product_id)
 
     response = client.post(
         "/products/",
@@ -112,9 +111,7 @@ def test_get_nonexistent_product(api_client):
 
 def test_update_product(api_client):
     client, collection = api_client
-    collection.update_one.return_value = SimpleNamespace(
-        matched_count=1
-    )
+    collection.update_one.return_value = SimpleNamespace(matched_count=1)
 
     response = client.put(
         f"/products/{ObjectId()}",
@@ -127,9 +124,7 @@ def test_update_product(api_client):
 
 def test_delete_product(api_client):
     client, collection = api_client
-    collection.delete_one.return_value = SimpleNamespace(
-        deleted_count=1
-    )
+    collection.delete_one.return_value = SimpleNamespace(deleted_count=1)
 
     response = client.delete(f"/products/{ObjectId()}")
 
@@ -139,9 +134,7 @@ def test_delete_product(api_client):
 
 def test_update_stock(api_client):
     client, collection = api_client
-    collection.update_one.return_value = SimpleNamespace(
-        matched_count=1
-    )
+    collection.update_one.return_value = SimpleNamespace(matched_count=1)
 
     response = client.patch(
         f"/products/{ObjectId()}/stock",
@@ -150,3 +143,23 @@ def test_update_stock(api_client):
 
     assert response.status_code == 200
     assert response.json()["message"] == "Stock updated successfully"
+
+
+def test_create_product_database_error(api_client):
+    client, collection = api_client
+
+    collection.insert_one.side_effect = PyMongoError("Database connection failed")
+
+    response = client.post(
+        "/products/",
+        json={
+            "name": "HP Laptop",
+            "description": "HP Pavilion",
+            "price": 55000,
+            "quantity": 10,
+            "category": "Electronics",
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error"] == "Database operation failed"

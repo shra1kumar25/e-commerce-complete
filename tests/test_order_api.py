@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from pymongo.errors import PyMongoError
 
 import pytest
 from bson import ObjectId
@@ -62,17 +63,13 @@ def test_create_order(api_client, monkeypatch):
     stock_mock = MagicMock()
     monkeypatch.setattr(order_routes, "update_product_stock", stock_mock)
 
-    collection.insert_one.return_value = SimpleNamespace(
-        inserted_id=order_id
-    )
+    collection.insert_one.return_value = SimpleNamespace(inserted_id=order_id)
 
     response = client.post(
         "/orders/",
         json={
             "customer_name": "Rahul Kumar",
-            "items": [
-                {"product_id": "123456", "quantity": 2}
-            ],
+            "items": [{"product_id": "123456", "quantity": 2}],
         },
     )
 
@@ -100,9 +97,7 @@ def test_create_order_with_insufficient_stock(api_client, monkeypatch):
         "/orders/",
         json={
             "customer_name": "Rahul Kumar",
-            "items": [
-                {"product_id": "123456", "quantity": 2}
-            ],
+            "items": [{"product_id": "123456", "quantity": 2}],
         },
     )
 
@@ -173,9 +168,7 @@ def test_cancel_order(api_client, monkeypatch):
     collection.find_one.return_value = {
         "_id": order_id,
         "status": "placed",
-        "items": [
-            {"product_id": "123456", "quantity": 2}
-        ],
+        "items": [{"product_id": "123456", "quantity": 2}],
     }
 
     monkeypatch.setattr(
@@ -208,3 +201,36 @@ def test_cancel_already_cancelled_order(api_client):
 
     assert response.status_code == 400
     assert "already cancelled" in response.json()["detail"]
+
+
+def test_create_order_database_error(api_client, monkeypatch):
+    client, collection = api_client
+
+    monkeypatch.setattr(
+        order_routes,
+        "get_product",
+        lambda product_id: {
+            "name": "HP Laptop",
+            "price": 55000,
+            "quantity": 10,
+        },
+    )
+
+    monkeypatch.setattr(
+        order_routes,
+        "update_product_stock",
+        MagicMock(),
+    )
+
+    collection.insert_one.side_effect = PyMongoError("Database connection failed")
+
+    response = client.post(
+        "/orders/",
+        json={
+            "customer_name": "Rahul Kumar",
+            "items": [{"product_id": "123456", "quantity": 2}],
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error"] == "Database operation failed"

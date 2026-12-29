@@ -11,7 +11,7 @@ def test_valid_product():
         description="HP Pavilion",
         price=55000,
         quantity=10,
-        category="Electronics"
+        category="Electronics",
     )
     assert product.quantity == 10
 
@@ -23,32 +23,23 @@ def test_invalid_product_price():
             description="HP Pavilion",
             price=-100,
             quantity=10,
-            category="Electronics"
+            category="Electronics",
         )
 
 
 def test_valid_order_item():
-    item = OrderItem(
-        product_id="123456",
-        quantity=2
-    )
+    item = OrderItem(product_id="123456", quantity=2)
     assert item.quantity == 2
 
 
 def test_invalid_order_quantity():
     with pytest.raises(ValidationError):
-        OrderItem(
-            product_id="123456",
-            quantity=0
-        )
+        OrderItem(product_id="123456", quantity=0)
 
 
 def test_valid_order():
     order = OrderCreate(
-        customer_name="Rahul Kumar",
-        items=[
-            OrderItem(product_id="123456", quantity=2)
-        ]
+        customer_name="Rahul Kumar", items=[OrderItem(product_id="123456", quantity=2)]
     )
     assert order.customer_name == "Rahul Kumar"
     assert len(order.items) == 1
